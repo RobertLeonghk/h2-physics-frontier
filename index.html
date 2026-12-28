@@ -92,6 +92,7 @@ footer{margin-top:32px;padding-bottom:40px;color:var(--muted);font-size:.9rem}
   <div id="status" role="status">Showing stories saved on 28 Dec 2026.</div>
 </header>
 <main>
+  <section id="version" class="empty" aria-label="Number of news stories"></section>
   <section aria-labelledby="h-spec">
     <h2 id="h-spec">Stories by syllabus topic</h2>
     <div class="spectrum" id="spectrum"></div>
@@ -169,11 +170,11 @@ var STORIES = [
 {d:"2026-10-14",u:"NTU",r:"SG",t:[10,11],title:"SPMS researchers observe critical topological phase transition",url:NTU+"spms-researchers-observe-critical-topological-phase-transition-in-nature",s:"Using sound in engineered waveguides, the team showed that topological edge states can survive at a phase transition, where they were long thought incompatible. Published in Nature.",h:"Acoustic waves obey superposition, so an array of waveguides can imitate behaviour that is hard to study with electrons.",q:["Which can sound waves in air NOT do?",["Diffract","Interfere","Be polarised"],2,"Sound in air is longitudinal. Only transverse waves can be polarised."]},
 {d:"2026-10-06",u:"Warwick",r:"UK",t:[20,11],title:"Medieval ‘guest star’ reveals its secrets after nearly 850 years",url:WAR+"medieval-guest-star",s:"New observations of Pa 30, the likely remains of a supernova recorded in 1181, show its ‘firework’ filaments are chains of tiny knots.",h:"Seeing finer knots needs better resolving power: a wider aperture or a shorter wavelength.",q:["To resolve finer detail, a telescope should have",["a wider aperture","a narrower aperture","a longer focal length only"],0,"θ ≈ λ / b, so a larger b gives a smaller resolvable angle."]},
 {d:"2026-06-19",u:"NTU",r:"SG",t:[11],title:"Far-field super-resolution imaging using limited-size object microscopy",url:NTU+"far-field-super-resolution-imaging-using-limited-size-object-microscopy",s:"NTU and Southampton researchers resolved features down to about λ/7 without fluorescent labels, using the knowledge that the object sits in a small region.",h:"Conventional imaging is limited by diffraction to about λ/2. Compare the Rayleigh criterion lab below.",q:["The diffraction limit exists because light",["spreads out as a wave at an aperture","is made of charged particles","travels too fast"],0,"The spread patterns of two close points overlap until they cannot be told apart."]},
-{d:"2026-12-15",u:"Imperial",r:"UK",t:[19],title:"Professor Shota Komatsu awarded €2 million ERC Consolidator Grant to tackle longstanding physics mystery",url:"https://www.imperial.ac.uk/news/articles/natural-sciences/physics/2026/professor-shota-komatsu-awarded-2-million-erc-consolidator-grant-to-tackle-longstanding-physics-mystery/",s:"Imperial physicist Shota Komatsu received a European Research Council grant to work on a long-standing problem in physics."},
-{d:"2026-12-15",u:"Cambridge",r:"UK",t:[8],title:"AI agents help Cambridge researchers top cosmology competition – but only with human ‘steering’",url:CAM+"ai-agents-help-cambridge-researchers-top-cosmology-competition-but-only-with-human-steering",s:"A team working with a multi-agent AI system topped a cosmology competition, beating a field of human experts, with people steering the work."},
-{d:"2026-12-14",u:"Oxford",r:"UK",t:[19],title:"Professor Essler awarded Max Born Medal",url:OX+"professor-essler-awarded-max-born-medal",s:"Fabian Essler received the 2027 Max Born Medal and Prize for theoretical work on low-dimensional quantum systems."},
-{d:"2026-11-25",u:"Oxford",r:"UK",t:[19],title:"Professor Sondhi on using quantum games to explore quantum matter and test quantum computers",url:OX+"commentary-professor-sondhi-using-quantum-games-explore-quantum-matter-and-test-quantum",s:"Shivaji Sondhi comments on how quantum effects can give quantum processors an advantage over classical methods in carefully defined tasks."},
-{d:"2026-10-05",u:"Warwick",r:"UK",t:[8],title:"The phoenix planet: astronomers find a world reborn from its star’s ashes",url:WAR+"the-phoenix-planet",s:"Astronomers report the first example of a second-generation planet, apparently formed from the remains of the white dwarf it now orbits."}
+{d:"2026-12-15",u:"Imperial",r:"UK",t:[19],added:true,title:"Professor Shota Komatsu awarded €2 million ERC Consolidator Grant to tackle longstanding physics mystery",url:"https://www.imperial.ac.uk/news/articles/natural-sciences/physics/2026/professor-shota-komatsu-awarded-2-million-erc-consolidator-grant-to-tackle-longstanding-physics-mystery/",s:"Imperial physicist Shota Komatsu received a European Research Council grant to work on a long-standing problem in physics."},
+{d:"2026-12-15",u:"Cambridge",r:"UK",t:[8],added:true,title:"AI agents help Cambridge researchers top cosmology competition – but only with human ‘steering’",url:CAM+"ai-agents-help-cambridge-researchers-top-cosmology-competition-but-only-with-human-steering",s:"A team working with a multi-agent AI system topped a cosmology competition, beating a field of human experts, with people steering the work."},
+{d:"2026-12-14",u:"Oxford",r:"UK",t:[19],added:true,title:"Professor Essler awarded Max Born Medal",url:OX+"professor-essler-awarded-max-born-medal",s:"Fabian Essler received the 2027 Max Born Medal and Prize for theoretical work on low-dimensional quantum systems."},
+{d:"2026-11-25",u:"Oxford",r:"UK",t:[19],added:true,title:"Professor Sondhi on using quantum games to explore quantum matter and test quantum computers",url:OX+"commentary-professor-sondhi-using-quantum-games-explore-quantum-matter-and-test-quantum",s:"Shivaji Sondhi comments on how quantum effects can give quantum processors an advantage over classical methods in carefully defined tasks."},
+{d:"2026-10-05",u:"Warwick",r:"UK",t:[8],added:true,title:"The phoenix planet: astronomers find a world reborn from its star’s ashes",url:WAR+"the-phoenix-planet",s:"Astronomers report the first example of a second-generation planet, apparently formed from the remains of the white dwarf it now orbits."}
 ];
 
 // Listing pages read on refresh
@@ -219,7 +220,7 @@ function renderSpectrum(){
   $("spectrum").innerHTML=counts.map(function(n,i){var t=i+1;return '<button class="bar" id="t'+t+'" data-topic="'+t+'" style="--c:'+colour(t)+'" aria-pressed="'+(state.topic===t)+'" title="'+TOPICS[i]+'" aria-label="Topic '+t+', '+TOPICS[i]+', '+n+' stories"><b>'+n+'</b><i style="height:'+Math.round(n/max*90)+'px"></i><span>'+t+'</span></button>';}).join("");
 }
 function card(s){
-  var id=key(s.url),h='<article style="--c:'+colour(s.t[0]||1)+'"><div class="meta"><span>'+esc(s.u)+'</span><span>'+new Date(s.d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+'</span>'+(s.live?'<span class="new">New headline</span>':'')+'</div>';
+  var id=key(s.url),h='<article style="--c:'+colour(s.t[0]||1)+'"><div class="meta"><span>'+esc(s.u)+'</span><span>'+new Date(s.d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+'</span>'+(s.added?'<span class="new">Added in latest version</span>':'')+(s.live?'<span class="new">New headline</span>':'')+'</div>';
   h+='<h3><a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title)+'</a></h3>';
   if(s.s)h+='<p>'+esc(s.s)+'</p>';
   h+='<div class="tags">'+s.t.map(function(t){return '<button data-topic="'+t+'" style="--c:'+colour(t)+'">'+t+' '+TOPICS[t-1]+'</button>';}).join("")+'</div>';
@@ -335,6 +336,11 @@ $("reset").onclick=resetNuclei;
 ["rad","mass"].forEach(function(i){$(i).oninput=lab2;});
 
 $("legend").innerHTML=SECTIONS.map(function(s,i){return '<span style="--c:var(--s'+(i+1)+')">'+s[0]+' '+s[1]+'–'+s[2]+'</span>';}).join("");
+(function(){
+  var n={};STORIES.forEach(function(s){n[s.u]=(n[s.u]||0)+1;});
+  var added=STORIES.filter(function(s){return s.added;});
+  $("version").innerHTML="<h2>"+STORIES.length+" news stories</h2><p>"+"Latest version. "+added.length+" more than the earlier version, which had "+(STORIES.length-added.length)+"."+"</p><p>"+Object.keys(n).sort().map(function(u){return u+": "+n[u];}).join(" · ")+"</p>"+(added.length?"<details><summary>What is new</summary><ul>"+added.map(function(s){return "<li>"+esc(s.u)+": "+esc(s.title)+"</li>";}).join("")+"</ul></details>":"");
+})();
 render();lab1();lab2();resetNuclei();
 
 /* LABS-START */
