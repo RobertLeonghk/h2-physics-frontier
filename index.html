@@ -339,7 +339,7 @@ $("legend").innerHTML=SECTIONS.map(function(s,i){return '<span style="--c:var(--
 (function(){
   var n={};STORIES.forEach(function(s){n[s.u]=(n[s.u]||0)+1;});
   var added=STORIES.filter(function(s){return s.added;});
-  $("version").innerHTML="<h2>"+STORIES.length+" news stories</h2><p>"+"Latest version. "+added.length+" more than the earlier version, which had "+(STORIES.length-added.length)+"."+"</p><p>"+Object.keys(n).sort().map(function(u){return u+": "+n[u];}).join(" · ")+"</p>"+(added.length?"<details><summary>What is new</summary><ul>"+added.map(function(s){return "<li>"+esc(s.u)+": "+esc(s.title)+"</li>";}).join("")+"</ul></details>":"");
+  $("version").innerHTML="<h2>"+STORIES.length+" news stories</h2><p><strong>Last updated: 28 Dec 2026, 14:49 (Singapore time)</strong></p><p>"+"Latest version. "+added.length+" more than the earlier version, which had "+(STORIES.length-added.length)+"."+"</p><p>"+Object.keys(n).sort().map(function(u){return u+": "+n[u];}).join(" · ")+"</p>"+(added.length?"<details><summary>What is new</summary><ul>"+added.map(function(s){return "<li>"+esc(s.u)+": "+esc(s.title)+"</li>";}).join("")+"</ul></details>":"");
 })();
 render();lab1();lab2();resetNuclei();
 
