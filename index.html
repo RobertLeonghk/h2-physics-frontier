@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H2 Physics Frontier</title>
+<meta name="claude:search" content="A dashboard of physics research news from NUS, NTU and UK universities, linked to the 20 topics of Singapore H2 Physics (9478). Filter by topic or university, answer quick check questions and try 20 small simulations.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: header, topic spectrum (filter), filter row, story grid, lab bench */
+:root{
+  --bg:#eef2f6;--surface:#fff;--ink:#0f1f33;--muted:#51647a;--line:#cdd8e3;--accent:#0b6e82;--accent-ink:#fff;--good:#1d6b43;--bad:#a23b2a;
+  --s1:#5a6b80;--s2:#2f5fa8;--s3:#0b7f86;--s4:#a05a1c;--s5:#6c4ea3;--s6:#a33663;
+  --display:"Bricolage Grotesque",system-ui,sans-serif;--body:"Source Sans 3",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b141f;--surface:#132132;--ink:#e6eef7;--muted:#9db0c6;--line:#29405a;--accent:#4cc3d4;--accent-ink:#06222a;--good:#6fd39b;--bad:#f0937f;
+  --s1:#9fb0c6;--s2:#7fa9ee;--s3:#4cc9cf;--s4:#e6a266;--s5:#b9a0ee;--s6:#ee8db4;color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0b141f;--surface:#132132;--ink:#e6eef7;--muted:#9db0c6;--line:#29405a;--accent:#4cc3d4;--accent-ink:#06222a;--good:#6fd39b;--bad:#f0937f;
+  --s1:#9fb0c6;--s2:#7fa9ee;--s3:#4cc9cf;--s4:#e6a266;--s5:#b9a0ee;--s6:#ee8db4;color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--body)}
+main,header,footer{max-width:1180px;margin:0 auto;padding:0 16px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.5rem;margin-bottom:8px}
+h3{font-size:1.15rem;font-weight:700}
+a{color:var(--accent)}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=search]{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 12px}
+button{cursor:pointer;font-weight:600}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.55;cursor:default}
+button.primary,button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header{padding-top:28px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:end}
+header p{margin:8px 0 0;color:var(--muted);max-width:60ch}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#status{font:.82rem var(--mono);color:var(--muted);width:100%;min-height:1.4em}
+section{margin-top:28px}
+.spectrum{display:flex;gap:3px;align-items:end;overflow-x:auto;padding:4px 2px 2px}
+.bar{flex:1 0 34px;min-width:34px;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:4px;background:none;border:0;padding:0;border-radius:4px}
+.bar i{display:block;width:100%;background:var(--c);border-radius:4px 4px 0 0;min-height:5px}
+.bar b{font:600 .72rem var(--mono)}
+.bar span{font:.78rem var(--mono);border:1px solid var(--line);border-radius:4px;width:100%;text-align:center}
+.bar[aria-pressed="true"]{background:none;color:var(--ink)}
+.bar[aria-pressed="true"] span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.9rem;color:var(--muted);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-right:6px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filters label{font-size:.9rem;color:var(--muted);display:flex;gap:6px;align-items:center}
+.score{margin-left:auto;font:600 .9rem var(--mono)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-top:14px}
+article{background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.meta{font:.78rem var(--mono);color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px}
+.new{color:var(--accent);font-weight:600}
+article p{margin:0}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags button{font-size:.82rem;padding:1px 8px;border-color:var(--c);border-width:1px 1px 1px 4px}
+.hook{border-left:3px solid var(--line);padding-left:10px}
+details summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.opt{display:block;width:100%;text-align:left;margin-top:6px;font-weight:400}
+.opt.right{border:2px solid var(--good)}
+.opt.wrong{border:2px solid var(--bad)}
+.why{margin-top:8px}
+.lab[hidden]{display:none}
+.labs{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.lab{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px}
+.lab label{display:block;margin-top:10px;font-size:.92rem}
+.lab input[type=range]{width:100%;accent-color:var(--accent)}
+.lab output{display:block;font:600 .95rem var(--mono);margin-top:8px}
+.lab svg{width:100%;height:auto;display:block;margin-top:8px}
+.empty{padding:24px;border:1px dashed var(--line);border-radius:8px;margin-top:14px}
+footer{margin-top:32px;padding-bottom:40px;color:var(--muted);font-size:.9rem}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:height .5s}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>H2 Physics Frontier</h1>
+    <p>What physicists at NUS, NTU and UK universities are working on, and where each story meets your 9478 syllabus.</p>
+  </div>
+  <div class="actions">
+    <button id="refresh" class="primary" hidden>Get latest headlines</button>
+    <button id="install" hidden>Install as app</button>
+  </div>
+  <div id="status" role="status">Showing stories saved on 28 Dec 2026.</div>
+</header>
+<main>
+  <section aria-labelledby="h-spec">
+    <h2 id="h-spec">Stories by syllabus topic</h2>
+    <div class="spectrum" id="spectrum"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+  <section aria-labelledby="h-feed">
+    <h2 id="h-feed">News</h2>
+    <div class="filters">
+      <label for="region">Region <select id="region"><option value="">All</option><option value="SG">Singapore</option><option value="UK">United Kingdom</option></select></label>
+      <label for="uni">University <select id="uni"></select></label>
+      <label for="q">Search <input type="search" id="q"></label>
+      <button id="clear">Clear filters</button>
+      <span class="score" id="score"></span>
+    </div>
+    <div class="grid" id="feed"></div>
+  </section>
+  <section aria-labelledby="h-lab">
+    <h2 id="h-lab">Try the physics</h2>
+    <div class="filters"><label for="labsec">Section <select id="labsec"></select></label><span class="score" id="labcount"></span></div>
+    <div class="labs" id="labs">
+      <div class="lab" data-t="11" style="order:11">
+        <h3>Can the microscope split two dots?</h3>
+        <p>Rayleigh criterion, θ ≈ λ / b. Topic 11.</p>
+        <label for="lam">Wavelength λ / nm</label><input type="range" id="lam" min="380" max="750" value="550">
+        <label for="ap">Aperture width b / mm</label><input type="range" id="ap" min="1" max="10" step="0.5" value="4">
+        <label for="sep">Angle between the dots / 10⁻⁴ rad</label><input type="range" id="sep" min="0.2" max="8" step="0.1" value="2">
+        <svg id="airy" viewBox="0 0 300 100" role="img" aria-label="Combined intensity of two diffraction patterns"></svg>
+        <output id="o1"></output>
+      </div>
+      <div class="lab" data-t="8" style="order:8">
+        <h3>How long is a hot Jupiter's year?</h3>
+        <p>Gravity provides the centripetal force: T² = 4π²r³ / GM. Topic 8.</p>
+        <label for="rad">Orbital radius r / AU</label><input type="range" id="rad" min="0.02" max="5.2" step="0.01" value="0.05">
+        <label for="mass">Star mass M / solar masses</label><input type="range" id="mass" min="0.3" max="2" step="0.1" value="1">
+        <svg id="orbit" viewBox="0 0 300 100" role="img" aria-label="Planet distance from its star, to scale"></svg>
+        <output id="o2"></output>
+      </div>
+      <div class="lab" data-t="20" style="order:20">
+        <h3>Radioactive decay, one nucleus at a time</h3>
+        <p>Each nucleus decays at random, yet the total follows N = N₀e<sup>−λt</sup>. Topic 20.</p>
+        <svg id="nuclei" viewBox="0 0 300 100" role="img" aria-label="Grid of 120 nuclei; filled circles have not decayed"></svg>
+        <div class="actions"><button id="step">Advance one half-life</button><button id="reset">Start again</button></div>
+        <output id="o3"></output>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <p>Summaries and syllabus links are written for revision and are not from the universities. Follow each headline to read the source. This is a student study aid, not an official publication of any university or examination board.</p>
+</footer>
+<script>
+"use strict";
+var TOPICS = ["Quantities and Measurement","Forces and Moments","Motion and Forces","Energy and Fields","Projectile Motion","Collisions","Circular Motion","Gravitational Fields","Oscillations","Wave Motion","Superposition","Temperature and Ideal Gases","Thermodynamic Systems","Electric Fields","Currents","Circuits","Electromagnetic Forces","Electromagnetic Induction","Quantum Physics","Nuclear Physics"];
+var SECTIONS = [["Foundations",1,4],["Mechanics",5,9],["Waves",10,11],["Thermal",12,13],["Electricity and magnetism",14,18],["Modern physics",19,20]];
+function colour(t){for(var i=0;i<SECTIONS.length;i++)if(t>=SECTIONS[i][1]&&t<=SECTIONS[i][2])return "var(--s"+(i+1)+")";return "var(--s1)";}
+
+var NTU="https://www.ntu.edu.sg/spms/news-events/news/detail/", OX="https://www.physics.ox.ac.uk/news/", CAM="https://www.cam.ac.uk/research/news/", WAR="https://warwick.ac.uk/news/pressreleases/";
+// d: date, u: university, r: region, t: topic numbers, s: summary, h: syllabus link, q: [question, options, answer index, explanation]
+var STORIES = [
+{d:"2026-12-18",u:"Cambridge",r:"UK",t:[19,8],title:"Evidence stacks up: researchers detail some of the universe’s first stars",url:CAM+"evidence-stacks-up-researchers-detail-some-of-the-universes-first-stars",s:"Using the James Webb Space Telescope, researchers studied Hebe, a pristine galaxy seen as it was only 440 million years after the Big Bang.",h:"Astronomers learn what distant gas is made of from its line spectrum: each element emits photons only at energies matching gaps between its electron energy levels.",q:["Why does each element have its own line spectrum?",["Its atoms have a unique set of discrete energy levels","Its atoms all move at different speeds","Its photons have different masses"],0,"A photon is emitted with hf equal to the difference between two energy levels, and those levels differ between elements."]},
+{d:"2026-12-11",u:"Warwick",r:"UK",t:[8,7],title:"Dead star and failed star found born together in rare cosmic pairing",url:WAR+"dead-star-and-failed-star-born-together",s:"Astronomers report the first strong evidence that a white dwarf and a brown dwarf formed as a pair, confirming a decades-old prediction.",h:"Two bodies bound by gravity orbit their common centre of mass with the same period. The gravitational force on each is its centripetal force.",q:["In a two-body orbit, how do the forces on the two objects compare?",["The heavier one feels a larger force","They are equal in size and opposite in direction","Only the lighter one feels a force"],1,"Newton’s third law. The lighter object has the larger acceleration and the larger orbit."]},
+{d:"2026-12-10",u:"Oxford",r:"UK",t:[19],title:"EU funding for quantum research",url:OX+"eu-funding-quantum-research",s:"Curt von Keyserlingk received a European Research Council Consolidator Grant to study how quantum particles behave.",h:"Quantum physics topic: particles have wave properties, described by a wavefunction.",q:["Which observation shows that electrons behave as waves?",["The photoelectric effect","Electron diffraction","Ohm’s law"],1,"Diffraction is a wave behaviour. The de Broglie wavelength is λ = h / p."]},
+{d:"2026-12-09",u:"Cambridge",r:"UK",t:[8,7],title:"Signs of newborn moons spotted in Orion’s ‘jewel’",url:CAM+"signs-of-newborn-moons-spotted-in-orions-jewel",s:"Astronomers using JWST detected three possible exomoons orbiting a glowing, Jupiter-like planet in the Orion Nebula.",h:"A moon’s orbit around a planet obeys T² ∝ r³, so measuring period and radius gives the planet’s mass.",q:["A moon moves to an orbit of 4 times the radius. Its period becomes",["4 times longer","8 times longer","16 times longer"],1,"T² ∝ r³, so T ∝ r^1.5 and 4^1.5 = 8."]},
+{d:"2026-12-08",u:"Oxford",r:"UK",t:[2,3],title:"Physics-based model sheds light on breast cancer",url:OX+"physics-based-model-sheds-light-breast-cancer",s:"Theoretical physicists working with clinicians modelled how breast cancer cells organise themselves, which could help predict how the disease progresses.",h:"Collective cell motion exerts forces that deform the surrounding fibres. The same force and deformation ideas you use for springs apply to living tissue.",q:["Which is needed for a body to be in equilibrium?",["Zero resultant force and zero resultant torque","Zero velocity","Zero mass"],0,"A body moving at constant velocity can still be in equilibrium."]},
+{d:"2026-12-08",u:"Oxford",r:"UK",t:[19],title:"Oxford-affiliated companies selected to help build UK’s first fault-tolerant quantum computer",url:OX+"oxford-affiliated-companies-selected-help-build-uks-first-fault-tolerant-quantum-computer",s:"Four of the 11 companies chosen by the UK government for quantum computing work grew out of Oxford research.",h:"Quantum computers rely on superposition of states, which extends the principle of superposition you meet with waves."},
+{d:"2026-12-07",u:"Imperial",r:"UK",t:[8,7,19],title:"JWST reveals new clues to the origins of giant exoplanets",url:"https://www.imperial.ac.uk/news/articles/natural-sciences/physics/2026/jwst-reveals-new-clues-to-the-origins-of-giant-exoplanets/",s:"A study of seven ‘hot Jupiters’ suggests these giants absorbed large amounts of solid material while forming, likely far from their stars, before migrating inwards.",h:"Hot Jupiters orbit in days because they are so close (try the orbit lab below). Molecules such as water and carbon dioxide are identified from absorption spectra.",q:["An absorption line appears when a gas",["emits photons of every wavelength","absorbs photons whose energy matches an energy-level gap","reflects the star’s light"],1,"Those wavelengths are then missing, or weaker, in the light that reaches us."]},
+{d:"2026-12-03",u:"Oxford",r:"UK",t:[8,19],title:"Could gravity ever be flipped?",url:OX+"could-gravity-ever-be-flipped",s:"A theoretical study in Physical Review A suggests that when a particle is in a superposition of two places, gravity could in some conditions repel. This is a proposal, not an observation.",h:"In your syllabus gravity is always attractive, which is why gravitational potential is negative. This study asks what quantum superposition might change.",q:["Why is gravitational potential negative near a mass?",["Zero is set at infinity and gravity is attractive","Mass is negative","Energy cannot be positive"],0,"Work done per unit mass by an external agent bringing a test mass from infinity is negative."]},
+{d:"2026-11-27",u:"Oxford",r:"UK",t:[19,16],title:"Professor Snaith recognised with Mohammed bin Rashid Al Maktoum Knowledge Award",url:OX+"professor-snaith-recognised-mohammed-bin-rashid-al-maktoum-knowledge-award",s:"Henry Snaith received a 2026 award for an outstanding contribution to renewable energy.",h:"Solar cells turn photon energy into electrical energy. A photon carries E = hf, and a cell has an e.m.f. and internal resistance like any source.",q:["A photon’s frequency doubles. Its energy",["halves","stays the same","doubles"],2,"E = hf."]},
+{d:"2026-11-06",u:"NUS",r:"SG",t:[19,15],title:"From atoms to systems: Prof Mario Lanza’s push to reinvent the electronics of the future",url:"https://news.nus.edu.sg/from-atoms-to-systems-prof-mario-lanzas-push-to-reinvent-the-electronics-of-the-future/",s:"Lanza’s team found that tiny gaps between an atom-thin material and its electrodes can matter more for leakage current than the material’s own insulating ability.",h:"Electrons crossing a barrier they classically could not is quantum tunnelling, which follows from their wave nature. Tunnelling itself may go beyond what 9478 asks you to calculate.",q:["The de Broglie wavelength of an electron is",["λ = h / p","λ = hf","λ = p / h"],0,"A larger momentum gives a shorter wavelength."]},
+{d:"2026-11-03",u:"Warwick",r:"UK",t:[20,6],title:"Physicists find first evidence of rarest beauty particle decay at CERN",url:WAR+"physicists-find-first-evidence-of-rarest-beauty-particle-decay",s:"A UK-led team found the first evidence of an extremely rare decay of a ‘beauty’ particle at the Large Hadron Collider, after a search that began in 1984.",h:"Particle collisions and decays obey conservation of momentum, mass-energy and charge, just like the nuclear reactions in your syllabus.",q:["A particle at rest decays into two pieces. Their momenta are",["both zero","equal in size and opposite in direction","in the same direction"],1,"Total momentum was zero before the decay, so it is zero after."]},
+{d:"2026-10-27",u:"Warwick",r:"UK",t:[8],title:"Astronomers spot unique double disc of debris that hints at Solar System’s future",url:WAR+"astronomers-spot-unique",s:"Two separate rings of gas were found around a white dwarf, apparently shaped by two planetary bodies that survived their star’s death.",h:"Each ring’s orbital speed follows v = √(GM / r).",q:["Compared with the inner ring, material in the outer ring moves",["faster","slower","at the same speed"],1,"v = √(GM / r) falls as r increases."]},
+{d:"2026-10-26",u:"NUS",r:"SG",t:[20,18],title:"Is nuclear power back on the table for Singapore?",url:"https://news.nus.edu.sg/is-nuclear-power-back-on-the-table-for-sg/",s:"The head of the Singapore Nuclear Research and Safety Institute at NUS says small modular reactors are promising but their economics and safety case are still unproven.",h:"Fission releases energy because the products have a higher binding energy per nucleon. A generator then uses electromagnetic induction.",q:["Fission of uranium releases energy because the products have",["more binding energy per nucleon","more nucleons","zero binding energy"],0,"The mass difference appears as energy, E = mc²."]},
+{d:"2026-10-21",u:"NTU",r:"SG",t:[10,11,17],title:"Light is never straightforward",url:NTU+"light-is-never-straightforward",s:"Baile Zhang’s group engineers structures that steer electromagnetic waves along surfaces and edges, sometimes only one way, so they get past defects without reflecting back.",h:"The team often tests with microwaves. They are the same kind of transverse wave as light, only with longer wavelength, so the structures can be bigger.",q:["Microwaves and visible light in a vacuum have the same",["wavelength","frequency","speed"],2,"All electromagnetic waves travel at c in a vacuum."]},
+{d:"2026-10-15",u:"Warwick",r:"UK",t:[12,19],title:"Green, pink and purple: the surprising true colours of white dwarf stars",url:WAR+"astronomers-reveal-true-colours-of-white-dwarf-stars",s:"Warwick astronomers showed that white dwarfs can glow in a wide range of colours, including the first star found that would look green to the human eye.",h:"A star’s colour depends on its temperature and on which wavelengths its atmosphere absorbs.",q:["Convert 12 000 °C to kelvin, to 3 s.f.",["11 700 K","12 300 K","12 000 K"],1,"T / K = θ / °C + 273.15."]},
+{d:"2026-10-14",u:"NTU",r:"SG",t:[10,11],title:"SPMS researchers observe critical topological phase transition",url:NTU+"spms-researchers-observe-critical-topological-phase-transition-in-nature",s:"Using sound in engineered waveguides, the team showed that topological edge states can survive at a phase transition, where they were long thought incompatible. Published in Nature.",h:"Acoustic waves obey superposition, so an array of waveguides can imitate behaviour that is hard to study with electrons.",q:["Which can sound waves in air NOT do?",["Diffract","Interfere","Be polarised"],2,"Sound in air is longitudinal. Only transverse waves can be polarised."]},
+{d:"2026-10-06",u:"Warwick",r:"UK",t:[20,11],title:"Medieval ‘guest star’ reveals its secrets after nearly 850 years",url:WAR+"medieval-guest-star",s:"New observations of Pa 30, the likely remains of a supernova recorded in 1181, show its ‘firework’ filaments are chains of tiny knots.",h:"Seeing finer knots needs better resolving power: a wider aperture or a shorter wavelength.",q:["To resolve finer detail, a telescope should have",["a wider aperture","a narrower aperture","a longer focal length only"],0,"θ ≈ λ / b, so a larger b gives a smaller resolvable angle."]},
+{d:"2026-06-19",u:"NTU",r:"SG",t:[11],title:"Far-field super-resolution imaging using limited-size object microscopy",url:NTU+"far-field-super-resolution-imaging-using-limited-size-object-microscopy",s:"NTU and Southampton researchers resolved features down to about λ/7 without fluorescent labels, using the knowledge that the object sits in a small region.",h:"Conventional imaging is limited by diffraction to about λ/2. Compare the Rayleigh criterion lab below.",q:["The diffraction limit exists because light",["spreads out as a wave at an aperture","is made of charged particles","travels too fast"],0,"The spread patterns of two close points overlap until they cannot be told apart."]}
+];
+
+// Listing pages read on refresh
+var SOURCES = [
+{u:"NUS",r:"SG",url:"https://news.nus.edu.sg/category/research/",physicsOnly:true,re:/(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d\d)\s+\\?\|[\s\S]{0,60}?\[\*\*([^\]]+?)\*\*\]\((https:\/\/news\.nus\.edu\.sg\/[^)\s]+)\)/g,map:function(m){return {date:m[1]+" "+m[2]+" "+m[3],title:m[4],url:m[5]};}},
+{u:"NTU",r:"SG",url:"https://www.ntu.edu.sg/spms/news-events/news",physicsOnly:true,re:/\*\*([^*]+)\*\* Published on (\d{1,2} \w+ 20\d\d)\]\((https:\/\/www\.ntu\.edu\.sg\/[^\s]+?)\)(?=\s|$)/g,map:function(m){return {title:m[1],date:m[2],url:m[3]};}},
+{u:"Oxford",r:"UK",url:"https://www.physics.ox.ac.uk/news",re:/\*\*([^*]+)\*\*[\s\\]*([^\]]*?)(\d{1,2} \w+ 20\d\d)\]\((https:\/\/www\.physics\.ox\.ac\.uk\/news\/[^)\s]+)\)/g,map:function(m){return {title:m[1],blurb:m[2],date:m[3],url:m[4]};}},
+{u:"Cambridge",r:"UK",url:"https://www.cam.ac.uk/research/news",physicsOnly:true,re:/### \[([^\]]+)\]\((https:\/\/www\.cam\.ac\.uk\/[^)\s]+)\)\s+(\d{1,2} \w+ 20\d\d)\s+([^\n]*)/g,map:function(m){return {title:m[1],url:m[2],date:m[3],blurb:m[4]};}},
+{u:"Imperial",r:"UK",url:"https://www.imperial.ac.uk/news/articles/?topic=Science",physicsOnly:true,re:/\*\*([^*]+)\*\*[\s\\]*(\d{1,2} \w+ 20\d\d)\]\((https:\/\/www\.imperial\.ac\.uk\/news\/[^)\s]+)\)/g,map:function(m){return {title:m[1],date:m[2],url:m[3]};}},
+{u:"Warwick",r:"UK",url:"https://warwick.ac.uk/news/pressreleases/?tag=Physics",re:/## \[([^\]]+)\]\((https:\/\/warwick\.ac\.uk\/news\/pressreleases\/[^)\s]+)(?: "[^"]*")?\)\s+([^\n]*)[\s\S]*?(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (\d{1,2} \w{3} 20\d\d)/g,map:function(m){return {title:m[1],url:m[2],blurb:m[3],date:m[4]};}}
+];
+var RULES = [[20,/nucle|radioact|fission|fusion|particle decay|hadron|cern|supernova|neutrino/i],[19,/quantum|photon|atom|electron|semiconductor|spectr|superconduct|jwst|webb/i],[8,/planet|star|galax|orbit|gravit|moon|cosmo|universe|astronom|black hole/i],[11,/light|optic|laser|photonic|interferen|diffract|microscop|imaging/i],[10,/\bwaves?\b|sound|acoustic|polaris/i],[17,/magnet/i],[14,/electric field|plasma/i],[15,/electronic|conduct|current|chip/i],[13,/thermo|heat engine|cooling/i],[12,/temperature|gas\b/i],[6,/collision|collider/i],[2,/forces?\b|mechanic|material/i],[9,/oscillat|vibrat/i]];
+function topicsFor(text){return RULES.filter(function(r){return r[1].test(text);}).map(function(r){return r[0];}).slice(0,3);}
+var MONTHS=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+function isoDate(s){var p=s.split(/\s+/),m=MONTHS.indexOf(p[1].slice(0,3).toLowerCase());return m<0?"":p[2]+"-"+String(m+1).padStart(2,"0")+"-"+p[0].padStart(2,"0");}
+function parseListing(src,md){
+  var out=[],m,re=new RegExp(src.re.source,"g");
+  while((m=re.exec(md))){
+    var x=src.map(m),blurb=(x.blurb||"").replace(/\\/g,"").replace(/\s+/g," ").trim();
+    var topics=topicsFor(x.title+" "+blurb),d=isoDate(x.date);
+    if(!d||(src.physicsOnly&&!topics.length&&!/physic/i.test(x.title+" "+blurb)))continue;
+    if(blurb.length>220)blurb=blurb.slice(0,217).replace(/\s+\S*$/,"")+"…";
+    out.push({d:d,u:src.u,r:src.r,t:topics,title:x.title.trim(),url:x.url,s:blurb,live:true});
+  }
+  return out;
+}
+
+var state={topic:0,region:"",uni:"",q:"",answers:{},live:[],ai:{}};
+var sampleFn=null;
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function key(url){return url.replace(/\/$/,"");}
+function all(){
+  var seen={};STORIES.forEach(function(s){seen[key(s.url)]=1;});
+  return STORIES.concat(state.live.filter(function(s){if(seen[key(s.url)])return false;seen[key(s.url)]=1;return true;})).sort(function(a,b){return b.d.localeCompare(a.d);});
+}
+function matches(s,ignoreTopic){
+  return (ignoreTopic||!state.topic||s.t.indexOf(state.topic)>=0)&&(!state.region||s.r===state.region)&&(!state.uni||s.u===state.uni)&&(!state.q||(s.title+" "+s.s+" "+s.t.map(function(t){return TOPICS[t-1];}).join(" ")).toLowerCase().indexOf(state.q.toLowerCase())>=0);
+}
+function renderSpectrum(){
+  var counts=TOPICS.map(function(_,i){return all().filter(function(s){return matches(s,true)&&s.t.indexOf(i+1)>=0;}).length;});
+  var max=Math.max.apply(null,counts)||1;
+  $("spectrum").innerHTML=counts.map(function(n,i){var t=i+1;return '<button class="bar" id="t'+t+'" data-topic="'+t+'" style="--c:'+colour(t)+'" aria-pressed="'+(state.topic===t)+'" title="'+TOPICS[i]+'" aria-label="Topic '+t+', '+TOPICS[i]+', '+n+' stories"><b>'+n+'</b><i style="height:'+Math.round(n/max*90)+'px"></i><span>'+t+'</span></button>';}).join("");
+}
+function card(s){
+  var id=key(s.url),h='<article style="--c:'+colour(s.t[0]||1)+'"><div class="meta"><span>'+esc(s.u)+'</span><span>'+new Date(s.d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+'</span>'+(s.live?'<span class="new">New headline</span>':'')+'</div>';
+  h+='<h3><a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title)+'</a></h3>';
+  if(s.s)h+='<p>'+esc(s.s)+'</p>';
+  h+='<div class="tags">'+s.t.map(function(t){return '<button data-topic="'+t+'" style="--c:'+colour(t)+'">'+t+' '+TOPICS[t-1]+'</button>';}).join("")+'</div>';
+  if(s.h)h+='<p class="hook"><strong>Syllabus link:</strong> '+esc(s.h)+'</p>';
+  if(s.live){
+    if(state.ai[id])h+='<p class="hook">'+esc(state.ai[id])+'</p>';
+    else if(sampleFn)h+='<div><button data-explain="'+esc(s.url)+'">Ask Claude for the syllabus link</button></div>';
+  }
+  if(s.q){
+    var a=state.answers[id],q=s.q;
+    h+='<details data-q="'+esc(id)+'"'+(a!==undefined?' open':'')+'><summary>Check yourself</summary><p>'+esc(q[0])+'</p>'+q[1].map(function(o,i){
+      var cls="opt",mark="";
+      if(a!==undefined&&i===q[2]){cls+=" right";mark="✓ ";}else if(a===i){cls+=" wrong";mark="✗ ";}
+      return '<button class="'+cls+'" data-answer="'+i+'" data-id="'+esc(id)+'"'+(a!==undefined?' disabled':'')+'>'+mark+esc(o)+'</button>';
+    }).join("")+(a!==undefined?'<p class="why" role="status">'+(a===q[2]?"Correct. ":"Not quite. ")+esc(q[3])+'</p>':'')+'</details>';
+  }
+  return h+'</article>';
+}
+function renderFeed(){
+  var list=all().filter(function(s){return matches(s);});
+  $("feed").innerHTML=list.length?list.map(card).join(""):'<div class="empty">No stories match'+(state.topic?' topic '+state.topic+', '+TOPICS[state.topic-1]:'')+' yet. Choose another topic or clear the filters.</div>';
+  var ids=Object.keys(state.answers),right=ids.filter(function(id){return STORIES.some(function(s){return key(s.url)===id&&s.q[2]===state.answers[id];});}).length;
+  $("score").textContent="Checks: "+right+" correct of "+ids.length+" tried";
+}
+function renderUnis(){
+  var unis=all().map(function(s){return s.u;}).filter(function(u,i,a){return a.indexOf(u)===i;}).sort();
+  $("uni").innerHTML='<option value="">All</option>'+unis.map(function(u){return '<option'+(u===state.uni?' selected':'')+'>'+u+'</option>';}).join("");
+}
+function render(){var f=document.activeElement&&document.activeElement.id;renderSpectrum();renderFeed();renderUnis();if(f&&$(f))$(f).focus();}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  if(b.dataset.topic){var t=+b.dataset.topic;state.topic=state.topic===t?0:t;render();}
+  else if(b.dataset.answer){state.answers[b.dataset.id]=+b.dataset.answer;renderFeed();}
+  else if(b.dataset.explain)explain(b.dataset.explain,b);
+  else if(b.id==="clear"){state.topic=0;state.region=state.uni=state.q="";$("region").value="";$("q").value="";render();}
+});
+$("region").onchange=function(){state.region=this.value;render();};
+$("uni").onchange=function(){state.uni=this.value;render();};
+$("q").oninput=function(){state.q=this.value;renderSpectrum();renderFeed();};
+
+function explain(url,btn){
+  var s=state.live.filter(function(x){return x.url===url;})[0];if(!s)return;
+  btn.disabled=true;btn.textContent="Asking Claude…";
+  sampleFn("In at most 60 words, tell a Singapore H2 Physics (syllabus 9478) student which syllabus idea this news headline connects to. You have only the headline and summary; do not invent findings. If the link is weak, say so. Plain text.\nHeadline: "+s.title+"\nSummary: "+s.s)
+    .then(function(r){state.ai[key(url)]="Claude’s suggestion: "+r.text;renderFeed();})
+    .catch(function(){btn.disabled=false;btn.textContent="Claude did not answer. Try again";});
+}
+
+/* Live headlines through the viewer's Firecrawl connector */
+var mcp=null;
+function markdownOf(res){
+  var found="";
+  function look(v){
+    if(found||!v)return;
+    if(typeof v==="string"){try{look(JSON.parse(v));}catch(e){}return;}
+    if(typeof v.markdown==="string"){found=v.markdown;return;}
+    if(v.data)look(v.data);
+  }
+  look(res.payload);
+  (res.content||[]).forEach(function(c){
+    look(c.text);
+    if(c.resource){look(c.resource.text);if(!found&&c.resource.blob){try{look(new TextDecoder().decode(Uint8Array.from(atob(c.resource.blob),function(x){return x.charCodeAt(0);})));}catch(e){}}}
+  });
+  return found;
+}
+var WHY={server_not_connected:"Connect Firecrawl in claude.ai Settings, then Connectors.",needs_reauth:"Reconnect Firecrawl in claude.ai Settings, then Connectors.",selection_required:"Choose which Firecrawl connector to use, then try again.",approval_required:"Allow Firecrawl for this page, then try again.",not_in_manifest:"Firecrawl is not allowed for this page."};
+function refresh(force){
+  if(!mcp)return;
+  $("refresh").disabled=true;$("status").textContent="Reading university news pages…";
+  var failed=[],reason="",items=[],oldest=Date.now();
+  var jobs=SOURCES.map(function(src){
+    return mcp.callTool("Firecrawl","firecrawl_scrape",{url:src.url,formats:["markdown"],maxAge:3600000,objective:"List the latest research news with dates and links"},{cache:{staleTime:3600000,gcTime:86400000,refresh:!!force}})
+      .then(function(res){
+        var got=parseListing(src,markdownOf(res));
+        if(res.cache)oldest=Math.min(oldest,res.cache.storedAt);
+        if(!got.length)failed.push(src.u);items=items.concat(got);
+      }).catch(function(err){failed.push(src.u);reason=reason||WHY[err&&err.code]||"";});
+  });
+  Promise.all(jobs).then(function(){
+    $("refresh").disabled=false;
+    if(items.length)state.live=items;
+    var added=all().filter(function(s){return s.live;}).length;
+    $("status").textContent=failed.length===SOURCES.length?"Could not get new headlines. Showing the saved stories. "+reason
+      :"Headlines read "+new Date(oldest).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+". "+added+" not in the saved set."+(failed.length?" No result from "+failed.join(", ")+".":"");
+    render();
+  });
+}
+$("refresh").onclick=function(){refresh(true);};
+
+/* Labs */
+function lab1(){
+  var lam=+$("lam").value*1e-9,b=+$("ap").value*1e-3,sep=+$("sep").value*1e-4,limit=lam/b,pts=[],half=8e-4;
+  function I(x){var u=Math.PI*x/limit;return Math.abs(u)<1e-6?1:Math.pow(Math.sin(u)/u,2);}
+  for(var i=0;i<=300;i++){var th=(i/300*2-1)*half;pts.push(i+","+(96-(I(th-sep/2)+I(th+sep/2))*45).toFixed(1));}
+  $("airy").innerHTML='<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="'+pts.join(" ")+'"/><line x1="0" y1="97" x2="300" y2="97" stroke="var(--line)"/>';
+  $("o1").textContent="Smallest resolvable angle "+(limit*1e4).toFixed(2)+" × 10⁻⁴ rad. The dots are "+(sep>=limit?"resolved.":"not resolved.");
+}
+function lab2(){
+  var r=+$("rad").value,M=+$("mass").value,days=365.25*Math.sqrt(r*r*r/M),x=30+r/5.2*260;
+  $("orbit").innerHTML='<line x1="30" y1="50" x2="290" y2="50" stroke="var(--line)"/><circle cx="30" cy="50" r="6" fill="var(--s4)"/><circle cx="'+x+'" cy="50" r="5" fill="var(--accent)"/><text x="290" y="85" text-anchor="end" font-size="11" fill="var(--muted)">scale ends at Jupiter’s orbit, 5.2 AU</text>';
+  $("o2").textContent="Period "+(days<1000?days.toFixed(1)+" days":(days/365.25).toFixed(1)+" years")+", orbital speed "+(29.8*Math.sqrt(M/r)).toFixed(0)+" km s⁻¹";
+}
+var nuclei=[],halves=0;
+function drawNuclei(){
+  $("nuclei").innerHTML=nuclei.map(function(alive,i){return '<circle cx="'+(10+(i%20)*14.7)+'" cy="'+(10+Math.floor(i/20)*16)+'" r="5" fill="'+(alive?"var(--accent)":"none")+'" stroke="var(--accent)"/>';}).join("");
+  $("o3").textContent="After "+halves+" half-lives: "+nuclei.filter(Boolean).length+" left (expected about "+Math.round(120/Math.pow(2,halves))+")";
+}
+function resetNuclei(){halves=0;nuclei=[];for(var i=0;i<120;i++)nuclei.push(true);drawNuclei();}
+$("step").onclick=function(){halves++;nuclei=nuclei.map(function(a){return a&&Math.random()<0.5;});drawNuclei();};
+$("reset").onclick=resetNuclei;
+["lam","ap","sep"].forEach(function(i){$(i).oninput=lab1;});
+["rad","mass"].forEach(function(i){$(i).oninput=lab2;});
+
+$("legend").innerHTML=SECTIONS.map(function(s,i){return '<span style="--c:var(--s'+(i+1)+')">'+s[0]+' '+s[1]+'–'+s[2]+'</span>';}).join("");
+render();lab1();lab2();resetNuclei();
+
+/* LABS-START */
+// Each lab: t topic, title, note, inputs [id,label,min,max,step,value], run(values) -> [svg drawing, result text]
+var G=9.81;
+function ln(x1,y1,x2,y2,c,w){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(c||"var(--line)")+'" stroke-width="'+(w||1)+'"/>';}
+function dot(x,y,r,c){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+(c||"var(--accent)")+'"/>';}
+function box(x,y,w,h,c){return '<rect x="'+x+'" y="'+y+'" width="'+Math.max(0,w)+'" height="'+Math.max(0,h)+'" fill="'+(c||"var(--accent)")+'"/>';}
+function txt(x,y,s,a){return '<text x="'+x+'" y="'+y+'" font-size="10" fill="var(--muted)" text-anchor="'+(a||"start")+'">'+s+'</text>';}
+function curve(f,c){var p=[];for(var i=0;i<=150;i++){var y=f(i/150);p.push((i*2)+","+Math.max(0,Math.min(100,y)).toFixed(1));}return '<polyline fill="none" stroke="'+(c||"var(--accent)")+'" stroke-width="2" points="'+p.join(" ")+'"/>';}
+function bars(list){var max=Math.max.apply(null,list.map(function(b){return Math.abs(b[1]);}))||1;return list.map(function(b,i){var y=8+i*30;return txt(0,y+11,b[0])+box(95,y,Math.abs(b[1])/max*195,16,b[1]<0?"var(--s6)":"var(--accent)");}).join("");}
+
+var LABS=[
+{t:1,title:"Which reading spoils your value of g?",note:"Pendulum: g = 4π²L / T². Δg/g = ΔL/L + 2ΔT/T.",in:[["L","Length L / m",0.2,1.5,0.05,0.8],["dL","Uncertainty in L / mm",1,20,1,2],["dt","Uncertainty in timing / s",0.1,0.5,0.1,0.2],["N","Oscillations timed",1,50,1,20]],
+run:function(v){var T=2*Math.PI*Math.sqrt(v.L/G),a=v.dL/1000/v.L*100,b=2*v.dt/(v.N*T)*100;return [bars([["from length",a],["from timing",b]]),"Uncertainty in g = "+(a+b).toFixed(1)+" % (length "+a.toFixed(1)+" %, timing "+b.toFixed(1)+" %)"];}},
+{t:2,title:"Balance the beam",note:"Principle of moments about the pivot.",in:[["m1","Left mass / kg",1,10,0.5,4],["d1","Left distance / m",0.2,2,0.1,1],["m2","Right mass / kg",1,10,0.5,2],["d2","Right distance / m",0.2,2,0.1,1.5]],
+run:function(v){var a=v.m1*G*v.d1,c=v.m2*G*v.d2,d=c-a,ang=Math.abs(d)<0.05?0:(d>0?10:-10);return ['<g transform="rotate('+ang+' 150 60)">'+ln(20,60,280,60,"var(--muted)",4)+box(150-v.d1*65-8,44,16,14)+box(150+v.d2*65-8,44,16,14,"var(--s4)")+'</g><path d="M150 62 L140 90 L160 90 Z" fill="var(--muted)"/>',"Anticlockwise "+a.toFixed(1)+" N m, clockwise "+c.toFixed(1)+" N m. "+(ang===0?"Balanced.":d>0?"Right side goes down.":"Left side goes down.")];}},
+{t:3,title:"Fall with air resistance",note:"mg − kv² = ma. Terminal speed when a = 0.",in:[["m","Mass / kg",0.1,100,0.1,70],["k","Drag constant k / kg m⁻¹",0.01,1,0.01,0.25],["s","Time shown / s",2,30,1,15]],
+run:function(v){var vt=Math.sqrt(v.m*G/v.k);return [ln(0,10,300,10)+txt(300,8,"terminal speed","end")+curve(function(x){return 98-88*Math.tanh(G*x*v.s/vt);})+txt(300,96,"speed against time","end"),"Terminal speed "+vt.toFixed(1)+" m s⁻¹. After "+v.s+" s: "+(vt*Math.tanh(G*v.s/vt)).toFixed(1)+" m s⁻¹"];}},
+{t:4,title:"Roller coaster energy",note:"Loss in gravitational potential energy = gain in kinetic energy + work against friction.",in:[["h","Drop height / m",1,60,1,20],["m","Mass / kg",100,1000,50,500],["f","Energy lost to friction / %",0,80,5,10]],
+run:function(v){var p=v.m*G*v.h,k=p*(1-v.f/100);return [bars([["Ep at top",p],["Ek at bottom",k],["lost",p-k]]),"Speed at bottom "+Math.sqrt(2*k/v.m).toFixed(1)+" m s⁻¹, kinetic energy "+(k/1000).toFixed(0)+" kJ"];}},
+{t:5,title:"Launch a projectile",note:"No air resistance. Horizontal velocity stays constant.",in:[["u","Launch speed / m s⁻¹",5,30,1,20],["a","Launch angle / °",5,85,1,45]],
+run:function(v){var r=v.a*Math.PI/180,R=v.u*v.u*Math.sin(2*r)/G,H=Math.pow(v.u*Math.sin(r),2)/(2*G),T=2*v.u*Math.sin(r)/G,p=[];for(var i=0;i<=40;i++){var t=T*i/40;p.push((v.u*Math.cos(r)*t*3).toFixed(1)+","+(96-(v.u*Math.sin(r)*t-G*t*t/2)*2).toFixed(1));}return [ln(0,97,300,97)+'<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="'+p.join(" ")+'"/>',"Range "+R.toFixed(1)+" m, maximum height "+H.toFixed(1)+" m, time of flight "+T.toFixed(2)+" s"];}},
+{t:6,title:"Collide two trolleys",note:"Momentum is always conserved. e = 1 is elastic, e = 0 sticks together.",in:[["m1","Mass of moving trolley / kg",0.5,5,0.5,1],["m2","Mass of trolley at rest / kg",0.5,5,0.5,2],["u","Initial speed / m s⁻¹",1,10,0.5,4],["e","Coefficient of restitution e",0,1,0.1,1]],
+run:function(v){var s=v.m1+v.m2,a=(v.m1-v.e*v.m2)*v.u/s,b=(1+v.e)*v.m1*v.u/s,k=(v.m1*a*a+v.m2*b*b)/(v.m1*v.u*v.u)*100;return [bars([["before: trolley 1",v.u],["after: trolley 1",a],["after: trolley 2",b]]),"Velocities after: "+a.toFixed(2)+" and "+b.toFixed(2)+" m s⁻¹. Kinetic energy kept "+k.toFixed(0)+" %"];}},
+{t:7,title:"Swing a mass in a vertical circle",note:"Tension and weight together provide mv² / r.",in:[["u","Speed at bottom / m s⁻¹",2,12,0.1,7],["r","Radius / m",0.3,2,0.1,1],["m","Mass / kg",0.1,2,0.1,0.5]],
+run:function(v){var top=v.u*v.u-4*G*v.r,Tb=v.m*(G+v.u*v.u/v.r),Tt=v.m*(top/v.r-G),ok=top>=G*v.r;return ['<circle cx="150" cy="50" r="42" fill="none" stroke="var(--line)"'+(ok?'':' stroke-dasharray="4 4"')+'/>'+ln(150,50,150,92,"var(--muted)")+dot(150,92,6)+dot(150,8,6,ok?"var(--accent)":"var(--s6)"),ok?"Tension: bottom "+Tb.toFixed(1)+" N, top "+Tt.toFixed(1)+" N":"Bottom tension "+Tb.toFixed(1)+" N. String goes slack: need at least "+Math.sqrt(5*G*v.r).toFixed(1)+" m s⁻¹ at the bottom."];}},
+{t:9,title:"Damp a mass on a spring",note:"ω₀ = √(k/m). Damping force = −bv.",in:[["k","Spring constant k / N m⁻¹",5,100,1,40],["m","Mass / kg",0.1,2,0.1,0.5],["b","Damping constant b / kg s⁻¹",0,10,0.2,0.6]],
+run:function(v){var w=Math.sqrt(v.k/v.m),g=v.b/(2*v.m),d=w*w-g*g;return [ln(0,50,300,50)+curve(function(x){var t=x*6,y;if(d>1e-6){var wd=Math.sqrt(d);y=Math.exp(-g*t)*(Math.cos(wd*t)+g/wd*Math.sin(wd*t));}else if(d<-1e-6){var q=Math.sqrt(-d);y=((q+g)*Math.exp((q-g)*t)+(q-g)*Math.exp(-(q+g)*t))/(2*q);}else y=Math.exp(-g*t)*(1+g*t);return 50-44*y;})+txt(300,97,"displacement over 6 s","end"),"Natural period "+(2*Math.PI/w).toFixed(2)+" s. "+(v.b===0?"Undamped.":Math.abs(d)<1e-6?"Critically damped.":d>0?"Light damping.":"Heavy damping.")];}},
+{t:10,title:"Turn a polarising filter",note:"Malus’ law: I = I₀ cos²θ, amplitude ∝ cos θ.",in:[["a","Angle between light and filter axis / °",0,180,1,30]],
+run:function(v){var c=Math.cos(v.a*Math.PI/180),I=c*c;return ['<circle cx="70" cy="50" r="40" fill="none" stroke="var(--line)"/>'+ln(70,10,70,90,"var(--muted)",2)+ln(70-40*Math.sin(v.a*Math.PI/180),50+40*c,70+40*Math.sin(v.a*Math.PI/180),50-40*c,"var(--accent)",3)+'<rect x="180" y="15" width="70" height="70" fill="var(--s4)" fill-opacity="'+I.toFixed(3)+'" stroke="var(--line)"/>',"Transmitted intensity "+(I*100).toFixed(0)+" % of I₀, amplitude "+Math.abs(c*100).toFixed(0)+" %"];}},
+{t:12,title:"Squeeze an ideal gas",note:"pV = nRT, with T in kelvin.",in:[["n","Amount / mol",0.1,2,0.1,1],["T","Temperature / K",100,600,10,300],["V","Volume / dm³",5,50,1,24]],
+run:function(v){var p=v.n*8.31*v.T/(v.V/1000),w=v.V*5,out=box(10,20,w,60,"var(--line)")+box(10+w,16,8,68,"var(--muted)");for(var i=0;i<Math.round(v.n*30);i++)out+=dot(14+(i*53%97)/97*(w-8),24+(i*31%89)/89*52,2);return [out,"Pressure "+(p/1000).toFixed(0)+" kPa. Mean molecular kinetic energy "+(1.5*1.38e-23*v.T*1e21).toFixed(2)+" × 10⁻²¹ J"];}},
+{t:13,title:"Heat a gas at constant pressure",note:"ΔU = Q + W, where W is work done on the gas. Monatomic ideal gas.",in:[["p","Pressure / kPa",50,300,10,100],["dV","Change in volume / dm³",-10,20,1,10]],
+run:function(v){var W=-v.p*v.dV,U=1.5*v.p*v.dV,Q=U-W;return [bars([["heat Q",Q],["work on gas W",W],["change ΔU",U]])+txt(300,98,"pink = negative","end"),"Q = "+Q.toFixed(0)+" J, W = "+W.toFixed(0)+" J, ΔU = "+U.toFixed(0)+" J"];}},
+{t:14,title:"Deflect an electron beam",note:"Uniform field E = V / d. Plates are 50 mm long.",in:[["V","Plate p.d. / V",0,500,10,100],["d","Plate separation / mm",10,40,1,20],["u","Entry speed / 10⁷ m s⁻¹",1,5,0.1,2]],
+run:function(v){var a=1.6e-19*v.V/(9.11e-31*v.d/1000),t=0.05/(v.u*1e7),y=a*t*t/2*1000,half=v.d/2,hit=y>half,end=hit?Math.sqrt(half/y):1,p=[];for(var i=0;i<=30;i++){var x=end*i/30;p.push((40+x*220).toFixed(1)+","+(50-y*x*x*2).toFixed(1));}return [box(40,46-v.d,220,4,"var(--s4)")+box(40,50+v.d,220,4,"var(--muted)")+txt(36,50-v.d,"+","end")+txt(36,54+v.d,"−","end")+'<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="'+p.join(" ")+'"/>',hit?"The electron hits the positive plate.":"Deflection on leaving the plates "+y.toFixed(2)+" mm"];}},
+{t:15,title:"How slow do electrons drift?",note:"I = nAvq, for copper n = 8.5 × 10²⁸ m⁻³.",in:[["I","Current / A",0.1,10,0.1,2],["A","Cross-sectional area / mm²",0.1,4,0.1,1]],
+run:function(v){var d=v.I/(8.5e28*v.A*1e-6*1.6e-19),h=12+v.A*14,out=box(10,50-h/2,280,h,"var(--line)");for(var i=0;i<24;i++)out+=dot(18+i*11.5,50+((i*37%11)/11-0.5)*(h-6),2.5);return [out,"Drift speed "+(d*1000).toFixed(3)+" mm s⁻¹. One metre takes "+(1/d/3600).toFixed(1)+" hours."];}},
+{t:16,title:"Get the most power from a cell",note:"I = E / (R + r). Power in R peaks when R = r.",in:[["E","e.m.f. / V",1,12,0.5,6],["r","Internal resistance / Ω",0.5,10,0.5,2],["R","Load resistance / Ω",0.5,20,0.5,8]],
+run:function(v){var I=v.E/(v.R+v.r),peak=v.E*v.E/(4*v.r),P=function(R){return v.E*v.E*R/Math.pow(R+v.r,2);};return [curve(function(x){return 96-84*P(x*20)/peak;})+dot(v.R*15,96-84*P(v.R)/peak,4,"var(--s4)")+txt(300,97,"power against R","end"),"Current "+I.toFixed(2)+" A, terminal p.d. "+(I*v.R).toFixed(2)+" V, power in R "+P(v.R).toFixed(2)+" W"];}},
+{t:17,title:"Bend a proton in a magnetic field",note:"Bqv = mv² / r, with v at right angles to B.",in:[["B","Flux density B / T",0.1,2,0.1,0.5],["v","Speed / 10⁶ m s⁻¹",0.5,10,0.5,5]],
+run:function(v){var r=1.67e-27*v.v*1e6/(1.6e-19*v.B),px=Math.min(46,4+r*200),out="";for(var i=0;i<30;i++)out+=txt(10+(i%10)*31,20+Math.floor(i/10)*30,"×");return [out+'<circle cx="150" cy="50" r="'+px.toFixed(1)+'" fill="none" stroke="var(--accent)" stroke-width="2"/>'+txt(300,98,"× field into page","end"),"Radius "+(r*100).toFixed(1)+" cm, period "+(2*Math.PI*1.67e-27/(1.6e-19*v.B)*1e9).toFixed(0)+" ns (independent of speed)"];}},
+{t:18,title:"Spin a generator coil",note:"E = NBAω sin ωt, coil area 0.010 m².",in:[["N","Turns N",10,500,10,100],["B","Flux density B / T",0.05,1,0.05,0.2],["f","Rotation frequency / Hz",1,60,1,10]],
+run:function(v){var e=v.N*v.B*0.01*2*Math.PI*v.f;return [ln(0,50,300,50)+curve(function(x){return 50-44*Math.min(1,e/400)*Math.sin(2*Math.PI*v.f*x*0.2);})+txt(300,97,"e.m.f. over 0.2 s","end"),"Peak e.m.f. "+e.toFixed(1)+" V, r.m.s. "+(e/Math.SQRT2).toFixed(1)+" V"];}},
+{t:19,title:"Free electrons with light",note:"Photoelectric effect: hf = Φ + maximum kinetic energy.",in:[["f","Frequency / 10¹⁴ Hz",3,20,0.1,8],["w","Work function Φ / eV",1.5,6,0.1,2.3]],
+run:function(v){var E=4.136e-15*v.f*1e14,K=E-v.w,f0=v.w/4.136e-15/1e14,out=box(20,75,260,18,"var(--muted)")+ln(60,5,120,74,"var(--s4)",3);if(K>0)for(var i=0;i<5;i++)out+=dot(140+i*25,70-Math.min(60,K*12)*(0.6+i%2*0.4),3);return [out,"Photon energy "+E.toFixed(2)+" eV. "+(K>0?"Maximum kinetic energy "+K.toFixed(2)+" eV":"No emission: below threshold "+f0.toFixed(1)+" × 10¹⁴ Hz")];}}
+];
+function runLab(l){
+  var v={};l.in.forEach(function(i){v[i[0]]=+$("L"+l.t+"-"+i[0]).value;$("V"+l.t+"-"+i[0]).textContent=$("L"+l.t+"-"+i[0]).value;});
+  var out=l.run(v);$("S"+l.t).innerHTML=out[0];$("O"+l.t).textContent=out[1];
+}
+function showLabs(){
+  var s=SECTIONS[$("labsec").value],shown=0;
+  Array.prototype.forEach.call(document.querySelectorAll(".lab"),function(el){var t=+el.dataset.t;el.hidden=!!s&&(t<s[1]||t>s[2]);if(!el.hidden)shown++;});
+  $("labcount").textContent=shown+" simulations";
+}
+$("labs").insertAdjacentHTML("beforeend",LABS.map(function(l){
+  return '<div class="lab" data-t="'+l.t+'" style="order:'+l.t+'"><h3>'+l.title+'</h3><p>'+l.note+' Topic '+l.t+'.</p>'+l.in.map(function(i){var id=l.t+"-"+i[0];return '<label for="L'+id+'">'+i[1]+': <b id="V'+id+'"></b></label><input type="range" id="L'+id+'" min="'+i[2]+'" max="'+i[3]+'" step="'+i[4]+'" value="'+i[5]+'">';}).join("")+'<svg id="S'+l.t+'" viewBox="0 0 300 100" role="img" aria-label="Diagram: '+l.title+'"></svg><output id="O'+l.t+'"></output></div>';
+}).join(""));
+LABS.forEach(function(l){l.in.forEach(function(i){$("L"+l.t+"-"+i[0]).oninput=function(){runLab(l);};});runLab(l);});
+$("labsec").innerHTML='<option value="-1">All topics</option>'+SECTIONS.map(function(s,i){return '<option value="'+i+'">'+s[0]+' (topics '+s[1]+' to '+s[2]+')</option>';}).join("");
+$("labsec").onchange=showLabs;showLabs();
+/* LABS-END */
+
+</script>
+</body>
+</html>
